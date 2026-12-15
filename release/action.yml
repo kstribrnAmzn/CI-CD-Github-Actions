@@ -70,7 +70,7 @@ runs:
           exit 1
         fi
         
-        if gh release list | grep -q "$VERSION_NUMBER"; then
+        if gh release list --repo "$GITHUB_REPOSITORY" | grep -q "$VERSION_NUMBER"; then
           echo "Error: Release $VERSION_NUMBER already exists"
           exit 1
         fi
@@ -156,7 +156,7 @@ runs:
         GH_TOKEN: ${{ inputs.github_token }}
       working-directory: ${{ github.event.repository.name }}-repository
       run: |
-        PR_URL=$(gh pr create --base $BRANCH --head release-prep-$VERSION_NUMBER --title "Release $VERSION_NUMBER" --body "Automated release preparation for $VERSION_NUMBER")
+        PR_URL=$(gh pr create --repo "$GITHUB_REPOSITORY" --base $BRANCH --head release-prep-$VERSION_NUMBER --title "Release $VERSION_NUMBER" --body "Automated release preparation for $VERSION_NUMBER")
         echo "PR_URL=$PR_URL" >> $GITHUB_ENV
 
     - name: Wait for PR to be merged
@@ -168,7 +168,7 @@ runs:
       run: |
         PR_NUMBER=$(echo $PR_URL | grep -oP '\d+$')
         while true; do
-          STATE=$(gh pr view $PR_NUMBER --json state --jq .state)
+          STATE=$(gh pr view $PR_NUMBER --repo "$GITHUB_REPOSITORY" --json state --jq .state)
           if [ "$STATE" = "MERGED" ]; then
             echo "PR merged successfully"
             break
